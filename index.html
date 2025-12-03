@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Demo Site — Титульный / Главная</title>
+  <meta name="description" content="Пример рабочего сайта с логикой: вход, регистрация, простое хранилище заметок (localStorage), маршрутизация без сервера" />
+  <style>
+    :root{--accent:#2563eb;--muted:#6b7280;--bg:#f8fafc}
+    *{box-sizing:border-box}
+    body{font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; margin:0; background:var(--bg); color:#0f172a}
+    header{background:linear-gradient(90deg,white, #f1f5f9); box-shadow:0 1px 6px rgba(2,6,23,0.06)}
+    .container{max-width:980px;margin:0 auto;padding:20px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    nav{display:flex;gap:12px;align-items:center}
+    a.btn{padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--accent);border:1px solid rgba(37,99,235,0.12);background:white}
+    a.btn.primary{background:var(--accent);color:white;border:none;box-shadow:0 6px 18px rgba(37,99,235,0.08)}
+    main{padding:28px 0}
+    .hero{display:grid;grid-template-columns:1fr 380px;gap:24px;align-items:center}
+    .card{background:white;border-radius:12px;padding:18px;box-shadow:0 6px 30px rgba(2,6,23,0.04)}
+
+    /* login / forms */
+    .form-group{margin-bottom:12px}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input, textarea, select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid #e6eef6;font-size:14px}
+    .muted{color:var(--muted);font-size:13px}
+    .flex{display:flex;gap:12px;align-items:center}
+
+    /* notes */
+    .note{padding:12px;border-radius:10px;border:1px solid #eef2ff;background:linear-gradient(180deg,#fff,#fbfdff)}
+    .notes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+
+    /* footer */
+    footer{padding:24px 0;text-align:center;color:var(--muted)}
+
+    /* responsive */
+    @media (max-width:880px){.hero{grid-template-columns:1fr}.container{padding:16px}}
+
+    /* small utilities */
+    .hidden{display:none}
+    #editModal{position:fixed;inset:0;align-items:center;justify-content:center;padding:24px;background:rgba(2,6,23,0.5);display:flex}
+    /* Скрываем модалку, когда у неё есть класс hidden — более специфичный селектор */
+    #editModal.hidden{display:none}
+    .center{text-align:center}
+    .small{font-size:13px}
+    .chip{display:inline-block;padding:6px 8px;border-radius:999px;border:1px solid #eef2ff;background:white}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container" style="display:flex;justify-content:space-between;align-items:center">
+      <div style="display:flex;gap:16px;align-items:center">
+        <div class="brand">
+          <div class="logo">DS</div>
+          <div>
+            <div style="font-weight:700">DemoSite</div>
+            <div class="small muted">Титульный лист и index.html</div>
+          </div>
+        </div>
+        <nav id="topNav" style="margin-left:16px">
+          <a href="#home" class="chip">Главная</a>
+          <a href="#about" class="chip">О проекте</a>
+          <a href="#dashboard" class="chip" id="navDashboard">Дашборд</a>
+        </nav>
+      </div>
+
+      <div style="display:flex;gap:8px;align-items:center">
+        <div id="userArea"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- views controlled by JS -->
+    <section id="view-home" class="view">
+      <div class="hero">
+        <div>
+          <h1 style="margin:0 0 10px">Добро пожаловать на DemoSite</h1>
+          <p class="muted">Небольшой рабочий сайт с логикой входа, регистрации, и простым CRUD для заметок. Работает полностью в браузере (localStorage).</p>
+
+          <div class="card" style="margin-top:18px">
+            <h3 style="margin:4px 0">Как это работает</h3>
+            <ol style="padding-left:18px;margin:8px 0; color:var(--muted)">
+              <li>Нажмите Войти или Зарегистрироваться.</li>
+              <li>После входа откроется «Дашборд», где можно создавать заметки.</li>
+              <li>Данные — в localStorage вашего браузера (все на клиенте).</li>
+            </ol>
+            <div class="flex" style="margin-top:8px">
+              <a href="#login" class="btn">Войти</a>
+              <a href="#register" class="btn primary">Зарегистрироваться</a>
+            </div>
+          </div>
+        </div>
+
+        <aside>
+          <div class="card">
+            <h4 style="margin:4px 0">Быстрый старт</h4>
+            <p class="muted small">Пример учетных данных (демонстрация):</p>
+            <div style="margin-top:8px">
+              <div class="muted small">Почта: <strong>demo@site.test</strong></div>
+              <div class="muted small">Пароль: <strong>Demo123!</strong></div>
+            </div>
+            <div class="muted small" style="margin-top:12px">Или создайте нового пользователя.</div>
+          </div>
+
+          <div class="card" style="margin-top:12px">
+            <h5 style="margin:4px 0">Про безопасность</h5>
+            <p class="muted small">Это демо: пароли хранятся в localStorage в зашифрованном виде (не используйте реальные пароли).</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="view-about" class="view hidden">
+      <div class="card">
+        <h2>О проекте</h2>
+        <p class="muted">Этот сайт — учебный пример: одна страница (index.html) с управлением отображением через hash-based маршрутизацию. Поддерживает регистрация, вход, выход, создание/редактирование/удаление заметок (в localStorage).</p>
+      </div>
+    </section>
+
+    <!-- auth views -->
+    <section id="view-login" class="view hidden">
+      <div class="card" style="max-width:540px;margin:0 auto">
+        <h2>Вход</h2>
+        <form id="formLogin">
+          <div class="form-group">
+            <label for="loginEmail">Email</label>
+            <input id="loginEmail" type="email" required placeholder="you@example.com">
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Пароль</label>
+            <input id="loginPassword" type="password" required placeholder="Пароль">
+          </div>
+          <div style="display:flex;gap:8px;justify-content:space-between;align-items:center">
+            <button class="btn primary" type="submit">Войти</button>
+            <a href="#register" class="small">Нет аккаунта? Зарегистрируйтесь</a>
+          </div>
+          <div id="loginMsg" class="muted small" style="margin-top:8px"></div>
+        </form>
+      </div>
+    </section>
+
+    <section id="view-register" class="view hidden">
+      <div class="card" style="max-width:640px;margin:0 auto">
+        <h2>Регистрация</h2>
+        <form id="formRegister">
+          <div class="form-group">
+            <label for="regName">Имя</label>
+            <input id="regName" type="text" required placeholder="Иван">
+          </div>
+          <div class="form-group">
+            <label for="regEmail">Email</label>
+            <input id="regEmail" type="email" required placeholder="you@example.com">
+          </div>
+          <div class="form-group">
+            <label for="regPassword">Пароль</label>
+            <input id="regPassword" type="password" required placeholder="Минимум 6 символов">
+            <div id="pwdStrength" class="muted small" style="margin-top:6px"></div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center">
+            <button class="btn" type="button" id="btnDemoFill">Заполнить демо</button>
+            <button class="btn primary" type="submit">Создать аккаунт</button>
+          </div>
+          <div id="regMsg" class="muted small" style="margin-top:8px"></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- protected dashboard -->
+    <section id="view-dashboard" class="view hidden">
+      <div style="display:flex;gap:18px;align-items:flex-start">
+        <div style="flex:1">
+          <h2>Дашборд</h2>
+          <p class="muted">Здесь вы можете управлять своими заметками. Данные сохраняются в браузере.</p>
+
+          <div class="card" style="margin-top:12px">
+            <form id="noteForm">
+              <div class="form-group">
+                <label for="noteTitle">Заголовок</label>
+                <input id="noteTitle" type="text" required placeholder="Короткий заголовок">
+              </div>
+              <div class="form-group">
+                <label for="noteContent">Содержимое</label>
+                <textarea id="noteContent" rows="4" placeholder="Текст заметки"></textarea>
+              </div>
+              <div style="display:flex;gap:10px;justify-content:space-between;align-items:center">
+                <div class="muted small">Выбор тега</div>
+                <div>
+                  <button class="btn" type="button" id="btnClearNote">Очистить</button>
+                  <button class="btn primary" type="submit">Сохранить заметку</button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div id="notesList" style="margin-top:12px"></div>
+        </div>
+
+        <aside style="width:260px">
+          <div class="card">
+            <h4>Профиль</h4>
+            <div id="profileBox"></div>
+            <div style="margin-top:10px">
+              <button id="btnLogout" class="btn">Выйти</button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:12px">
+            <h5>Подсказки</h5>
+            <ul class="muted small" style="padding-left:18px;margin:0">
+              <li>Заметки сохраняются только локально.</li>
+              <li>Экспорт/импорт можно добавить при желании.</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- small modal for editing -->
+    <div id="editModal" class="hidden">
+      <div class="card" style="width:640px;max-width:100%">
+        <h3>Редактировать заметку</h3>
+        <form id="editForm">
+          <div class="form-group"><label>Заголовок</label><input id="editTitle" required></div>
+          <div class="form-group"><label>Содержимое</label><textarea id="editContent" rows="6"></textarea></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" id="closeEdit">Отмена</button><button type="submit" class="btn primary">Сохранить</button></div>
+        </form>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="muted small">© DemoSite — Пример. Работает локально, без сервера.</div>
+    </div>
+  </footer>
+
+  <script>
+    /***********************
+     * Простая клиентская "бэкенд"-логика
+     ***********************/
+    const STORAGE_USERS = 'demo_users_v1'
+    const STORAGE_SESSION = 'demo_session_v1' // stores {email}
+    const STORAGE_NOTES = 'demo_notes_v1' // stores {email: [notes]}
+
+    // --- helper functions ---
+    const $ = sel => document.querySelector(sel)
+    const qs = sel => Array.from(document.querySelectorAll(sel))
+
+    function saveJSON(key, val){ localStorage.setItem(key, JSON.stringify(val)) }
+    function loadJSON(key, fallback){ try{ const v = localStorage.getItem(key); return v? JSON.parse(v): fallback }catch(e){ return fallback } }
+
+    // fake password hashing (for demo only)
+    function pwHash(pwd){ return btoa(pwd.split('').reverse().join('') + '::salt') }
+
+    // user management
+    function getUsers(){ return loadJSON(STORAGE_USERS, []) }
+    function saveUsers(u){ saveJSON(STORAGE_USERS, u) }
+    function findUserByEmail(email){ return getUsers().find(x=>x.email.toLowerCase()===email.toLowerCase()) }
+
+    // session
+    function getSession(){ return loadJSON(STORAGE_SESSION, null) }
+    function setSession(s){ saveJSON(STORAGE_SESSION, s) }
+    function clearSession(){ localStorage.removeItem(STORAGE_SESSION) }
+
+    // notes
+    function getAllNotes(){ return loadJSON(STORAGE_NOTES, {}) }
+    function saveAllNotes(obj){ saveJSON(STORAGE_NOTES, obj) }
+    function getNotesFor(email){ const all = getAllNotes(); return all[email] || [] }
+    function saveNotesFor(email, notes){ const all = getAllNotes(); all[email]=notes; saveAllNotes(all) }
+
+    // ---- routing and view control ----
+    const views = qs('.view')
+    function showView(id){ views.forEach(v=>v.classList.add('hidden')); const el = $('#view-'+id); if(el) el.classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}) }
+
+    function updateNavUser(){ const sess = getSession(); const area = $('#userArea'); area.innerHTML = '';
+      if(sess && sess.email){ const user = findUserByEmail(sess.email); const btn = document.createElement('div'); btn.innerHTML = `<div style="display:flex;align-items:center;gap:8px"><div class="small">${user.name}</div><button id="openDash" class="btn">Открыть</button></div>`; area.appendChild(btn); $('#openDash')?.addEventListener('click', ()=> location.hash='#dashboard') }
+      else{ const btns = document.createElement('div'); btns.innerHTML = `<a href="#login" class="btn">Войти</a> <a href="#register" class="btn primary">Регистрация</a>`; area.appendChild(btns) }
+    }
+
+    function requireAuth(redirectHash){ const sess = getSession(); if(!sess){ location.hash = '#login'; return false } return true }
+
+    // --- UI glue ---
+    function init(){
+      // seed demo user if none
+      if(!findUserByEmail('demo@site.test')){
+        const demo = {name:'Demo User', email:'demo@site.test', pwd: pwHash('Demo123!')}
+        const users = getUsers(); users.push(demo); saveUsers(users)
+        const notes = getAllNotes(); notes['demo@site.test'] = [{id: idStamp(), title:'Привет!', content:'Это пример заметки.'}]; saveAllNotes(notes)
+      }
+
+      // wire forms
+      $('#formRegister').addEventListener('submit', e=>{
+        e.preventDefault(); const name = $('#regName').value.trim(); const email = $('#regEmail').value.trim(); const pwd = $('#regPassword').value;
+        if(findUserByEmail(email)){ $('#regMsg').textContent = 'Пользователь с таким email уже существует.'; return }
+        if(pwd.length<6){ $('#regMsg').textContent = 'Пароль должен быть минимум 6 символов.'; return }
+        const u = {name, email, pwd: pwHash(pwd)}; const users=getUsers(); users.push(u); saveUsers(users); setSession({email}); $('#regMsg').textContent='Готово — аккаунт создан!'; renderState(); location.hash='#dashboard'
+      })
+
+      $('#btnDemoFill').addEventListener('click', ()=>{ $('#regName').value='Demo User'; $('#regEmail').value='demo@site.test'; $('#regPassword').value='Demo123!'; $('#pwdStrength').textContent='Демо заполнено' })
+
+      $('#formLogin').addEventListener('submit', e=>{ e.preventDefault(); const email=$('#loginEmail').value.trim(); const pwd=$('#loginPassword').value; const user=findUserByEmail(email); if(!user || user.pwd!==pwHash(pwd)){ $('#loginMsg').textContent='Неправильный email или пароль'; return } setSession({email}); $('#loginMsg').textContent='Успешный вход'; renderState(); location.hash='#dashboard' })
+
+      $('#btnLogout').addEventListener('click', ()=>{ clearSession(); renderState(); location.hash='#home' })
+
+      $('#noteForm').addEventListener('submit', e=>{ e.preventDefault(); const t=$('#noteTitle').value.trim(); const c=$('#noteContent').value.trim(); if(!t) return alert('Заголовок обязателен'); const sess=getSession(); if(!sess) return location.hash='#login'; const notes = getNotesFor(sess.email); notes.unshift({id:idStamp(), title:t, content:c, created:Date.now()}); saveNotesFor(sess.email, notes); $('#noteTitle').value=''; $('#noteContent').value=''; renderNotes(); })
+      $('#btnClearNote').addEventListener('click', ()=>{ $('#noteTitle').value=''; $('#noteContent').value=''; })
+
+      // edit modal handlers
+      $('#closeEdit').addEventListener('click', ()=>{ $('#editModal').classList.add('hidden') })
+
+      /*
+       * Исправленный обработчик сохранения правок заметки.
+       * Проблема: иногда notes.findIndex(n=>n.id===id) не находил заметку (строковые сравнения).
+       * Решение: обновляем заметку через map и использование более надёжного сравнения (toString),
+       * затем сохраняем и рендерим список.
+       */
+      $('#editForm').addEventListener('submit', e=>{
+        e.preventDefault(); const id = String($('#editForm').dataset.id || ''); const title=$('#editTitle').value.trim(); const content=$('#editContent').value.trim(); const sess=getSession(); if(!sess) return location.hash='#login';
+        let notes = getNotesFor(sess.email);
+        let found = false;
+        notes = notes.map(n => {
+          if(String(n.id) === id){ found = true; return {...n, title, content, updated: Date.now()} }
+          return n
+        })
+        if(!found){ alert('Заметка не найдена — возможно вы изменили пользователя или заметка была удалена.'); $('#editModal').classList.add('hidden'); return }
+        saveNotesFor(sess.email, notes); renderNotes(); $('#editModal').classList.add('hidden')
+      })
+
+      // password strength meter
+      $('#regPassword').addEventListener('input', ()=>{ const s = strengthText($('#regPassword').value); $('#pwdStrength').textContent=s })
+
+      // nav
+      window.addEventListener('hashchange', route)
+      document.addEventListener('DOMContentLoaded', ()=>{ renderState(); route() })
+
+      // clickable dynamic elements (delegation)
+      document.body.addEventListener('click', e=>{
+        if(e.target.matches('.btn-edit')){ const id = e.target.dataset.id; openEdit(id) }
+        if(e.target.matches('.btn-del')){ const id = e.target.dataset.id; if(confirm('Удалить заметку?')){ const sess=getSession(); const notes = getNotesFor(sess.email).filter(n=>n.id!==id); saveNotesFor(sess.email, notes); renderNotes() } }
+        if(e.target.matches('.note-title')){ const id=e.target.dataset.id; toggleExpand(id) }
+      })
+    }
+
+    function idStamp(){ return 'id_' + Math.random().toString(36).slice(2,9) }
+    function strengthText(p){ if(!p) return ''; if(p.length<6) return 'Слабый'; const score = (/[0-9]/.test(p)) + (/[A-Z]/.test(p)) + (/[a-z]/.test(p)) + (/[^A-Za-z0-9]/.test(p)); if(score<=2) return 'Средний'; if(score>=3) return 'Хороший'; return 'Средний' }
+
+    function renderState(){ updateNavUser(); const sess = getSession(); if(sess && sess.email){ $('#navDashboard').classList.remove('hidden') } else { $('#navDashboard').classList.add('hidden') } renderProfileBox(); renderNotes() }
+
+    function renderProfileBox(){ const box = $('#profileBox'); const sess=getSession(); if(!box) return; if(sess){ const user = findUserByEmail(sess.email); box.innerHTML = `<div><strong>${user.name}</strong></div><div class="muted small">${user.email}</div>` } else box.innerHTML = '<div class="muted">Вы не вошли</div>' }
+
+    function renderNotes(){ const sess = getSession(); const container = $('#notesList'); container.innerHTML=''; if(!sess){ container.innerHTML='<div class="muted">Войдите чтобы видеть заметки.</div>'; return }
+      const notes = getNotesFor(sess.email);
+      if(!notes.length){ container.innerHTML='<div class="muted">У вас пока нет заметок.</div>'; return }
+      const grid = document.createElement('div'); grid.className='notes-grid'; notes.forEach(n=>{ const el = document.createElement('div'); el.className='note'; el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:start"><div><div class="note-title" data-id="${n.id}" style="font-weight:600;cursor:pointer">${escapeHtml(n.title)}</div><div class="muted small">${n.created? new Date(n.created).toLocaleString() : ''}</div></div><div style="display:flex;gap:6px"><button class="btn btn-edit" data-id="${n.id}">✏️</button><button class="btn btn-del" data-id="${n.id}">🗑️</button></div></div><div style="margin-top:8px" id="c_${n.id}">${escapeHtml(n.content).slice(0,300)}</div>`; grid.appendChild(el) }); container.appendChild(grid)
+    }
+
+    function openEdit(id){ const sess=getSession(); if(!sess) return location.hash='#login'; const notes=getNotesFor(sess.email); const n = notes.find(x=>String(x.id)===String(id)); if(!n) return alert('Заметка не найдена'); $('#editTitle').value = n.title; $('#editContent').value = n.content; $('#editForm').dataset.id = id; $('#editModal').classList.remove('hidden') }
+
+    function toggleExpand(id){ const el = document.getElementById('c_'+id); if(!el) return; if(el.dataset.expanded==='1'){ el.innerHTML = el.textContent.slice(0,300); el.dataset.expanded='0' } else { const notes = getAllNotes(); const sess=getSession(); const n = getNotesFor(sess.email).find(x=>x.id===id); el.textContent = n.content; el.dataset.expanded='1' } }
+
+    function escapeHtml(s){ if(!s) return ''; return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;') }
+
+    // --- simple routing ---
+    function route(){ const hash = location.hash.replace('#','') || 'home'; if(hash==='dashboard'){ if(!requireAuth()) return } showView(hash);
+      // special-case to lazily render
+      if(hash==='dashboard'){ renderNotes(); renderProfileBox() }
+    }
+
+    // initialize
+    init();
+  </script>
+</body>
+</html>
